@@ -31,49 +31,58 @@ Un "patrón de diseño" es una receta o solución probada para resolver un probl
   * *La solución:* Separamos el proyecto en dos grandes bloques. La **Vista** (la pantalla) solo se dedica a "escuchar" los clics y a avisar: *"¡Oye, alguien hizo clic aquí!"*. El **Modelo** (el motor) hace los cálculos. (Nota: En el futuro, un Controlador será el mensajero que lleve las órdenes del jugador al motor y las respuestas del motor a la pantalla).
 
 ## 5. Diagrama de clases de la solución
-Este diagrama es como el plano de una casa. Muestra las "piezas" de nuestro código y cómo se conectan:
+El siguiente diagrama muestra cómo se comunican las tres capas arquitectónicas del proyecto (Modelo, Vista y Controlador), demostrando que la interfaz y el motor están completamente desacoplados.
 
 ```mermaid
 classDiagram
-    class VistaBuscaminas {
-        (La pantalla)
-        +set_callbacks() : Escucha los clics
-        +construir_tablero() : Dibuja la cuadrícula
-        +actualizar_celda() : Pinta números y banderas
+    class Controlador {
+        +VistaBuscaminas vista
+        +Tablero modelo
+        +iniciar_juego()
+        +manejar_click_izquierdo(f, c)
+        +manejar_click_derecho(f, c)
+        +actualizar_tablero()
     }
-
+    
+    class VistaBuscaminas {
+        +set_callbacks()
+        +construir_tablero(filas, columnas)
+        +actualizar_celda(f, c, estado)
+        +actualizar_temporizador(seg)
+        +bloquear_tablero()
+    }
+    
     class Tablero {
-        (El motor del juego)
         +Celda[][] cuadricula
         +Estrategia estrategia
-        +descubrir_celda() : Calcula si es mina o número
-        +alternar_bandera()
+        +descubrir_celda(f, c)
+        +alternar_bandera(f, c)
     }
-
+    
     class Celda {
-        (Cada cuadrito individual)
         +bool tiene_mina
         +int minas_adyacentes
         +bool esta_descubierta
         +bool tiene_bandera
     }
-
+    
     class Estrategia {
-        (La forma de colocar minas)
         <<interface>>
+        +colocar(filas, columnas, minas)
+    }
+    
+    class ColocadorAleatorio {
+        +colocar()
+    }
+    
+    class ColocadorFijo {
         +colocar()
     }
 
-    class ColocadorAleatorio {
-        +colocar() : Minas al azar
-    }
-
-    class ColocadorFijo {
-        +colocar() : Minas fijas para pruebas
-    }
-
-    VistaBuscaminas ..> Tablero : Se conectarán a través del futuro Controlador
-    Tablero *-- Celda : El tablero está lleno de celdas
-    Tablero o-- Estrategia : El tablero usa una estrategia
+    Controlador --> VistaBuscaminas : maneja eventos
+    Controlador --> Tablero : actualiza estado
+    Tablero *-- Celda : contiene
+    Tablero o-- Estrategia : usa
     Estrategia <|-- ColocadorAleatorio
     Estrategia <|-- ColocadorFijo
+
