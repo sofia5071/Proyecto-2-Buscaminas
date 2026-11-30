@@ -1,6 +1,6 @@
 import random
 from enum import Enum
-from celda import Celda
+from .celda import Celda
 from itertools import product
 
 class EstadoJuego(Enum):

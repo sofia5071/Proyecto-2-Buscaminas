@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 
 class VistaBuscaminas:
     def __init__(self, root):
@@ -14,6 +14,7 @@ class VistaBuscaminas:
         self.callback_izquierdo = None
         self.callback_derecho = None
         self.callback_nuevo = None
+        self.callback_dificultad = None
 
         # --- Controles superiores ---
         self.frame_top = tk.Frame(root, bg="#f0f0f0")
@@ -21,6 +22,10 @@ class VistaBuscaminas:
 
         self.btn_nuevo = ttk.Button(self.frame_top, text="Nuevo Juego", command=self._on_nuevo)
         self.btn_nuevo.pack(side=tk.LEFT, padx=10)
+
+        for texto, clave in [("Fácil", "facil"), ("Medio", "medio"), ("Difícil", "dificil")]:
+            btn_dif = ttk.Button(self.frame_top, text = texto, command = lambda n = clave : self._seleccionar_dificultad(n),)
+            btn_dif.pack(side=tk.LEFT, padx = 3)
 
         # Arreglamos el ancho del temporizador para que no se corte el texto
         self.label_tiempo = tk.Label(self.frame_top, text="Tiempo: 000", font=("Consolas", 14, "bold"), 
@@ -31,10 +36,15 @@ class VistaBuscaminas:
         self.frame_tablero = tk.Frame(root, bg="#a0a0a0", bd=3, relief="sunken")
         self.frame_tablero.pack(padx=15, pady=10)
 
-    def set_callbacks(self, on_izquierdo, on_derecho, on_nuevo):
+    def set_callbacks(self, on_izquierdo, on_derecho, on_nuevo, on_dificultad = None):
         self.callback_izquierdo = on_izquierdo
         self.callback_derecho = on_derecho
         self.callback_nuevo = on_nuevo
+        self.callback_dificultad = on_dificultad
+
+    def _seleccionar_dificultad(self, nivel):
+        if self.callback_dificultad:
+            self.callback_dificultad(nivel)
 
     def _on_nuevo(self):
         if self.callback_nuevo:
@@ -105,6 +115,12 @@ class VistaBuscaminas:
         for fila in self.botones:
             for btn in fila:
                 btn.config(state="disabled")
+
+    def mostrar_mensaje_fin(self, ganar):
+        if ganar :
+            messagebox.showinfo("Enhorabuena","¡Felicidades! Ganaste la partida :)")
+        else:
+            messagebox.showwarning("Fin del juego", "Pisaste una mina, perdiste :(")
 
 # ==========================================
 # BLOQUE DE PRUEBA
