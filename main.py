@@ -1,15 +1,18 @@
 import tkinter as tk
 from controlador.controlador import ControladorBuscaminas
-from modelo.tablero import Tablero
+from modelo.fabricaT import FabricaTablero
+from modelo.niveles import Facil
 from vista.vista import VistaBuscaminas
 
 def main():
+    """Inicializa los componentes MVC y arranca el loop de la aplicación"""
     root = tk.Tk()
     root.title("Buscaminas")
 
-    modelo = Tablero(filas = 9, columnas = 9, minas = 10)
+    nivel_inicial = Facil()
+    modelo = FabricaTablero.crear_por_nivel(nivel_inicial)
     vista = VistaBuscaminas(root)
-    controlador = ControladorBuscaminas(modelo, vista, root)
+    controlador = ControladorBuscaminas(modelo, vista, root, nivel_inicial)
     controlador.iniciar_juego()
     root.mainloop()
 
