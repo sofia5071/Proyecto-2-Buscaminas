@@ -48,7 +48,7 @@ classDiagram
     }
     
     class VistaBuscaminas {
-    	-list~list~Button~~ botones
+    	-list[list[Button]] botones
         +set_callbacks(on_izquierdo, on_derecho, on_nuevo, on_dificultad)
         +construir_tablero(filas, columnas)
         +actualizar_celda(f, c, estado_visual)
@@ -65,19 +65,19 @@ classDiagram
 
     class NivelDificultad {
     	<<abstract>>
-	+obtener_configuracion() tuple~int, int, int~
+	+obtener_configuracion() tuple[int, int, int]
     }
 
     class Facil {
-	+obtener_configuracion() tuple~int, int, int~
+	+obtener_configuracion() tuple[int, int, int]
     }
 
     class Medio {
-	+obtener_configuracion() tuple~int, int, int~
+	+obtener_configuracion() tuple[int, int, int]
     }
 
     class Dificil {
-	+obtener_configuracion() tuple~int, int, int~
+	+obtener_configuracion() tuple[int, int, int]
     }
     	
     
@@ -86,7 +86,7 @@ classDiagram
 	-int columnas
 	-int minas
 	-EstadoJuego estado
-	-list~list~Celda~~ cuadricula
+	-list[list[Celda]] cuadricula
 	+reiniciar(filas, columnas, minas)
         +descubrir_celda(filas, columnas)
         +alternar_bandera(filas, columnas)
