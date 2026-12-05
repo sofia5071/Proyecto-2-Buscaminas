@@ -22,14 +22,15 @@ Antes de programar, identificamos varios retos (casos límite) que teníamos que
 ## 4. Patrones de diseño
 Un "patrón de diseño" es una receta o solución probada para resolver un problema común. En nuestro proyecto usamos dos:
 
-* **El patrón "Strategy" (Estrategia):**
-  * *El problema:* Cada nivel de dificultad del Buscaminas necesita un tamaño de tablero y cantidad de minas distinto. Poner muchos if/elif para elegir hacía que el código quedara muy extenso y poco legible.
-  * *La solución:* En lugar de tener un código enredado, creamos una interfaz abstracta `NivelDificultad` con el método `obtener_configuracion()` y tres subclases `Facil`, `Medio`, `Dificil` que encapsulaban las distintas configuraciones del tablero tras dicha interfaz común.
+- **El patrón "Strategy" (Estrategia):**
+  - *El problema:* La forma de colocar las minas en el tablero estaba fija dentro de `Tablero.reiniciar`, lo que hacía difícil cambiar cómo se colocaban las minas y dificultaba probar escenarios fijos o específicos sin depender del azar.
+  - *La solución:* Creamos una interfaz abstracta `EstrategiaColocacionMinas` con `obtener_coordenadas()` e implementaciones intercambiables como `ColocacionAleatoria` y `ColocacionFija`, inyectando la estrategia en `Tablero` para variar la colocación sin modificar el motor del juego.
+  - *Por qué se eligió sobre otras alternativas:* Usar booleanos o condicionales `if/else` dentro de `Tablero` concentraría lógicas distintas en el motor y obligaría a modificarlo cada vez que se agregara una forma nueva de distribuir minas. Con *Strategy*, cada algoritmo queda aislado y es fácil cambiarlo en ejecución o en pruebas.
+  - *Dónde se aplica en el código:* En `modelo/estrategia_minas.py` (`EstrategiaColocacionMinas`, `ColocacionAleatoria` y `ColocacionFija`), en `modelo/tablero.py` (`Tablero.__init__` y `Tablero.reiniciar`) y en `tests/testTablero.py` al construir tableros de prueba con `ColocacionFija` y alternar estrategias al reiniciar.
 
-* **El patrón "Factory" (Fábrica)**
-  * *El problema:* Cuando el jugador inicia el juego o cambia de dificultad, se buscaba la clase de nivel, sus filas, columnas y minas, y se construía un nuevo `Tablero`. Como se hacía en varios lugares, provocaba que el controlador estuviera más acoplado.
-  * *La solución:* Creamos `FabricaTablero` con `crear_por_nivel()` y `crear_por_nombre()` para unificar la creación del tablero y su instancia de `NivelDificultad` correspondiente. Así, el controlador sólo pide lo que necesita a la fábrica y recibe el tablero configurado
-
+- **El patrón "Factory" (Fábrica):**
+  - *El problema:* Cuando el jugador inicia el juego o cambia de dificultad, se buscaba la clase de nivel, sus filas, columnas y minas, y se construía un nuevo `Tablero`. Como se hacía en varios lugares, provocaba que el controlador estuviera más acoplado.
+  - *La solución:* Creamos `FabricaTablero` con `crear_por_nivel()` y `crear_por_nombre()` para unificar la creación del tablero y su instancia de `NivelDificultad` correspondiente. Así, el controlador sólo pide lo que necesita a la fábrica y recibe el tablero configurado.
 
 ## 5. Diagrama de clases de la solución
 El siguiente diagrama muestra cómo se comunican las tres capas arquitectónicas del proyecto (Modelo, Vista y Controlador), demostrando que la interfaz y el motor están completamente desacoplados.
@@ -39,67 +40,80 @@ classDiagram
     class ControladorBuscaminas {
         -Tablero modelo
         -VistaBuscaminas vista
-	-NivelDificultad nivel
+        -NivelDificultad nivel
         +iniciar_juego()
-	+cambiar_dificultad(nombre_nivel_dificultad)
+        +cambiar_dificultad(nombre_nivel_dificultad)
         +manejar_click_izquierdo(fila, columna)
         +manejar_click_derecho(fila, columna)
         +actualizar_tablero()
     }
-    
+
     class VistaBuscaminas {
-    	-list[list[Button]] botones
+        -list[list[Button]] botones
         +set_callbacks(on_izquierdo, on_derecho, on_nuevo, on_dificultad)
         +construir_tablero(filas, columnas)
         +actualizar_celda(f, c, estado_visual)
         +actualizar_temporizador(segundos)
         +bloquear_tablero()
-	+mostrat_mensaje_fin(ganar)
+        +mostrar_mensaje_fin(ganar)
     }
 
     class FabricaTablero {
-    	+dict Niveles
-	+crear_por_nivel(nivel) Tablero
-	+crear_por_nombre(nombre_nivel) tuple
+        +dict Niveles
+        +crear_por_nivel(nivel) Tablero
+        +crear_por_nombre(nombre_nivel) tuple
     }
 
     class NivelDificultad {
-    	<<abstract>>
-	+obtener_configuracion() tuple[int, int, int]
+        <<abstract>>
+        +obtener_configuracion() tuple[int, int, int]
     }
 
     class Facil {
-	+obtener_configuracion() tuple[int, int, int]
+        +obtener_configuracion() tuple[int, int, int]
     }
 
     class Medio {
-	+obtener_configuracion() tuple[int, int, int]
+        +obtener_configuracion() tuple[int, int, int]
     }
 
     class Dificil {
-	+obtener_configuracion() tuple[int, int, int]
+        +obtener_configuracion() tuple[int, int, int]
     }
-    	
-    
+
+    class EstrategiaColocacionMinas {
+        <<abstract>>
+        +obtener_coordenadas(filas, columnas, minas) list[tuple[int, int]]
+    }
+
+    class ColocacionAleatoria {
+        +obtener_coordenadas(filas, columnas, minas) list[tuple[int, int]]
+    }
+
+    class ColocacionFija {
+        -list[tuple[int, int]] coordenadas
+        +obtener_coordenadas(filas, columnas, minas) list[tuple[int, int]]
+    }
+
     class Tablero {
-    	-int filas
-	-int columnas
-	-int minas
-	-EstadoJuego estado
-	-list[list[Celda]] cuadricula
-	+reiniciar(filas, columnas, minas)
-        +descubrir_celda(filas, columnas)
-        +alternar_bandera(filas, columnas)
+        -int filas
+        -int columnas
+        -int minas
+        -EstadoJuego estado
+        -list[list[Celda]] cuadricula
+        -EstrategiaColocacionMinas estrategia
+        +reiniciar(filas, columnas, minas)
+        +descubrir_celda(fila, columna)
+        +alternar_bandera(fila, columna)
     }
-    
+
     class Celda {
         +bool tiene_mina
         +bool tiene_bandera
         +bool esta_descubierta
         +int minas_adyacentes
     }
-    
-    
+
     ControladorBuscaminas --> VistaBuscaminas : registra callbacks y actualiza
     ControladorBuscaminas --> Tablero : realiza acciones sobre el modelo
     ControladorBuscaminas --> NivelDificultad : consulta configuración
@@ -109,4 +123,7 @@ classDiagram
     NivelDificultad <|-- Facil
     NivelDificultad <|-- Medio
     NivelDificultad <|-- Dificil
+    Tablero --> EstrategiaColocacionMinas : delega colocación de minas
+    EstrategiaColocacionMinas <|-- ColocacionAleatoria
+    EstrategiaColocacionMinas <|-- ColocacionFija
     Tablero *-- Celda : contiene

@@ -1,7 +1,6 @@
-import random
 from enum import Enum
+from .estrategia_minas import ColocacionAleatoria
 from .celda import Celda
-from itertools import product
 
 class EstadoJuego(Enum):
     """Representa los estados de una partida de el juego"""
@@ -19,39 +18,45 @@ class Tablero:
         minas (int): Cantidad total de minas en la partida
         estado (EstadoJuego): Estado actual de la partida
         cuadricula (list[list[Celda]]): Matriz bidimensional de objetos `Celda`
+        estrategia (EstrategiaColocacionMinas): Estrategia elegida para distribuir las minas en el tablero
     """
 
-    def __init__(self, filas, columnas, minas):
+    def __init__(self, filas, columnas, minas,  estrategia=None):
         """Incializa y construye un tablero con las filas, columnas y minas indicadas
         
         Args:
             filas (int): Cantidad de filas
             columnas (int): Cantidad de columnas
             minas(int): Cantidad de minas a distribuir en el tablero
+            estrategia (EstrategiaColocacionMinas): Estrategia para distribuir las minas en el tablero. 
         """
         self.filas = filas
         self.columnas = columnas
         self.minas = minas
         self.estado = EstadoJuego.JUGANDO
         self.cuadricula: list[list[Celda]] = [] 
-        self.reiniciar(filas, columnas, minas)
+        self.estrategia = estrategia if estrategia is not None else ColocacionAleatoria()
+        self.reiniciar(self.filas, self.columnas, self.minas, self.estrategia)
+        
 
-    def reiniciar(self, filas, columnas, minas):
-        """Reinicia la partida, distribuye las minas al azar en el tablero y calcula minas adyacentes
+    def reiniciar(self, filas, columnas, minas, estrategia=None):
+        """Reinicia la partida, distribuye las minas en el tablero según la estrategia del tablero y calcula minas adyacentes
         
         Args:
             filas (int): Nuevo número de filas
             columnas (int): Nuevo número de columnas
             minas (int): Cantidad de minas a distribuir en el tablero
+            estrategia (EstrategiaColocacionMinas): Estrategia para distribuir las minas en el tablero.
         """
         self.filas = filas
         self.columnas = columnas
         self.minas = minas
         self.estado = EstadoJuego.JUGANDO
+        self.estrategia = estrategia if estrategia is not None else self.estrategia
         self.cuadricula = [[Celda(False) for _ in range(self.columnas)] for _ in range(self.filas)]
         
-        coordenadas_minas = random.sample(list(product(range(self.filas), range(self.columnas))), self.minas)
-
+        coordenadas_minas = self.estrategia.obtener_coordenadas(self.filas, self.columnas, self.minas)
+        
         for f, c in coordenadas_minas:
             self.cuadricula[f][c].tiene_mina = True
 
@@ -153,10 +158,10 @@ class Tablero:
             celda.tiene_bandera = not celda.tiene_bandera
                                 
     def todas_celdas_seguras_descubiertas(self):
-        """Comprueba su ya se descubrieron todas las casillas sin mina
+        """Comprueba si ya se descubrieron todas las casillas sin mina
         
         Returns:
-            bool: `True` si no quedad casillas seguras por descubrir, `False` en otro caso
+            bool: `True` si no quedan casillas seguras por descubrir, `False` en otro caso
         """
         for fila in self.cuadricula:
             for celda in fila:
